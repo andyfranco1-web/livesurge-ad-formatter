@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
-import { Bold, Italic, Strikethrough, Underline, List, Minus, Copy, Check, Sparkles, AlertTriangle, Eraser, RotateCcw, Smile, Type, ChevronDown } from 'lucide-react';
+import { Bold, Italic, Strikethrough, Underline, List, Minus, Copy, Check, Sparkles, AlertTriangle, Eraser, RotateCcw, Smile, Type, ChevronDown, FileText, Film } from 'lucide-react';
+import ReelStudio from './ReelStudio';
 // Unicode character maps
 const MAPS = {
   bold: {
@@ -193,6 +194,7 @@ const useHistory = (initial) => {
   return { value, set, undo, redo, canUndo, canRedo };
 };
 export default function AdFormatter() {
+  const [mode, setMode] = useState('copy'); // 'copy' (ad text) | 'reel' (Reel Studio)
   const [platform, setPlatform] = useState('facebook');
   const primaryH = useHistory('');
   const headlineH = useHistory('');
@@ -427,24 +429,99 @@ export default function AdFormatter() {
         .icon-btn:hover { background: #1a1a1a; color: #e8e8e8; border-color: #444; }
         .tooltip { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); background: #000; color: #fff; padding: 6px 10px; border-radius: 4px; font-size: 11px; white-space: nowrap; margin-bottom: 6px; opacity: 0; pointer-events: none; transition: opacity 0.15s; border: 1px solid #2a2a2a; }
         .toolbtn:hover .tooltip { opacity: 1; }
+        /* ---- mode switch ---- */
+        .mode-switch { display: inline-flex; background: #141414; border: 1px solid #2a2a2a; border-radius: 8px; padding: 3px; gap: 3px; }
+        .mode-tab { background: transparent; border: none; color: #888; padding: 7px 14px; border-radius: 6px; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; }
+        .mode-tab.active { background: #d4ff00; color: #0a0a0a; }
+        .mode-tab:hover:not(.active) { color: #ccc; }
+        /* ---- reel studio ---- */
+        .reel-root { display: grid; grid-template-columns: 1fr 420px; gap: 32px; align-items: start; }
+        @media (max-width: 980px) { .reel-root { grid-template-columns: 1fr; } }
+        .spin { animation: spin 0.9s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .reel-drop { border: 2px dashed #2a2a2a; border-radius: 12px; padding: 32px 20px; text-align: center; cursor: pointer; transition: all 0.15s; background: #0f0f0f; }
+        .reel-drop:hover { border-color: #444; background: #131313; }
+        .reel-drop.over { border-color: #d4ff00; background: #0f1a0a; }
+        .reel-link { background: transparent; border: none; color: #888; font-size: 11px; display: inline-flex; align-items: center; gap: 4px; }
+        .reel-link:hover { color: #ccc; }
+        .reel-link.danger:hover { color: #ff5577; }
+        .reel-clip { display: flex; align-items: center; gap: 10px; background: #141414; border: 1px solid #2a2a2a; border-radius: 8px; padding: 8px; }
+        .reel-clip-idx { width: 20px; text-align: center; font-size: 12px; color: #d4ff00; font-weight: 700; font-family: 'JetBrains Mono', monospace; flex-shrink: 0; }
+        .reel-thumb { position: relative; width: 46px; height: 60px; border-radius: 5px; overflow: hidden; background: #000; flex-shrink: 0; }
+        .reel-thumb img, .reel-thumb video { width: 100%; height: 100%; object-fit: cover; }
+        .reel-thumb-badge { position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.7); border-radius: 3px; padding: 1px 2px; color: #fff; display: inline-flex; }
+        .reel-clip-name { font-size: 12px; color: #e8e8e8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+        .reel-mini { display: flex; align-items: center; gap: 5px; font-size: 11px; color: #888; margin-top: 5px; }
+        .reel-mini input { width: 52px; background: #0a0a0a; border: 1px solid #2a2a2a; color: #e8e8e8; border-radius: 4px; padding: 2px 5px; font-size: 11px; }
+        .reel-clip-dur { font-size: 11px; color: #999; font-family: 'JetBrains Mono', monospace; flex-shrink: 0; min-width: 42px; text-align: right; }
+        .reel-clip-actions { display: flex; flex-direction: column; gap: 3px; flex-shrink: 0; }
+        .reel-clip-actions .icon-btn { padding: 3px; }
+        .icon-btn.danger:hover { color: #ff5577; border-color: #ff5577; }
+        .reel-hint { display: flex; align-items: center; gap: 8px; font-size: 12px; border-radius: 6px; padding: 10px 12px; margin-top: 12px; }
+        .reel-hint.ok { background: #0f1a0a; border: 1px solid #2a4a0a; color: #b8e000; }
+        .reel-hint.warn { background: #2a1a0a; border: 1px solid #f4a261; color: #f4a261; }
+        .reel-panel { background: #0f0f0f; border: 1px solid #2a2a2a; border-radius: 10px; padding: 16px; margin-top: 18px; }
+        .reel-panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #777; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+        .reel-seg-toggle { display: inline-flex; background: #141414; border: 1px solid #2a2a2a; border-radius: 7px; padding: 3px; gap: 3px; }
+        .reel-seg-toggle button { background: transparent; border: none; color: #888; padding: 7px 12px; border-radius: 5px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; text-transform: capitalize; }
+        .reel-seg-toggle.small button { padding: 5px 10px; }
+        .reel-seg-toggle button.active { background: #d4ff00; color: #0a0a0a; }
+        .reel-check { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #aaa; margin-top: 12px; cursor: pointer; }
+        .reel-check input { accent-color: #d4ff00; }
+        .reel-music { display: flex; align-items: center; gap: 8px; background: #141414; border: 1px solid #2a2a2a; border-radius: 7px; padding: 8px 10px; }
+        .reel-music input[type=range], .reel-scrub { accent-color: #d4ff00; }
+        .reel-phone { position: relative; width: 100%; max-width: 300px; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 16px; overflow: hidden; background: #000; border: 1px solid #2a2a2a; }
+        .reel-canvas { width: 100%; height: 100%; display: block; }
+        .reel-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: #444; font-size: 13px; text-align: center; }
+        .reel-play-overlay { position: absolute; inset: 0; background: transparent; border: none; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,0.9); }
+        .reel-play-overlay:hover { background: rgba(0,0,0,0.15); }
+        .reel-play-overlay svg { filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6)); opacity: 0; transition: opacity 0.15s; }
+        .reel-phone:hover .reel-play-overlay svg { opacity: 1; }
+        .reel-transport { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+        .reel-scrub { flex: 1; }
+        .reel-time { font-size: 11px; color: #999; white-space: nowrap; }
+        .reel-export-btn { width: 100%; justify-content: center; margin-top: 14px; padding: 12px; font-size: 14px; }
+        .reel-progress { height: 4px; background: #1a1a1a; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+        .reel-progress div { height: 100%; background: #d4ff00; transition: width 0.1s linear; }
+        .reel-result { margin-top: 16px; background: #0f1a0a; border: 1px solid #2a4a0a; border-radius: 10px; padding: 14px; }
+        .reel-result-video { width: 100%; border-radius: 8px; background: #000; display: block; }
       `}</style>
 
       <div style={{ maxWidth: '1400px', margin: '0 auto' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '32px', borderBottom: '1px solid #2a2a2a', paddingBottom: '20px' }}>
           <div>
             <div className="mono" style={{ fontSize: '11px', color: '#d4ff00', letterSpacing: '0.2em', marginBottom: '4px' }}>LIVESURGE / AD LAB</div>
-            <h1 className="display" style={{ fontSize: '36px', fontWeight: 900, margin: 0, lineHeight: 1 }}>Ad Formatter</h1>
-            <div style={{ fontSize: '13px', color: '#888', marginTop: '6px' }}>The last mile between your copy and Facebook Ads Manager.</div>
+            <h1 className="display" style={{ fontSize: '36px', fontWeight: 900, margin: 0, lineHeight: 1 }}>{mode === 'reel' ? 'Reel Studio' : 'Ad Formatter'}</h1>
+            <div style={{ fontSize: '13px', color: '#888', marginTop: '6px' }}>
+              {mode === 'reel'
+                ? 'Compile clips & images into an Instagram-ready 9:16 Reel.'
+                : 'The last mile between your copy and Facebook Ads Manager.'}
+            </div>
           </div>
-          <div style={{ display: 'flex', gap: '6px' }}>
-            {Object.entries(PLATFORMS).map(([key, p]) => (
-              <button key={key} className={`platform-tab ${platform === key ? 'active' : ''}`} onClick={() => setPlatform(key)}>
-                {p.name}
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '12px' }}>
+            <div className="mode-switch">
+              <button className={`mode-tab ${mode === 'copy' ? 'active' : ''}`} onClick={() => setMode('copy')}>
+                <FileText size={14} /> Ad Copy
               </button>
-            ))}
+              <button className={`mode-tab ${mode === 'reel' ? 'active' : ''}`} onClick={() => setMode('reel')}>
+                <Film size={14} /> Reel Studio
+              </button>
+            </div>
+            {mode === 'copy' && (
+              <div style={{ display: 'flex', gap: '6px' }}>
+                {Object.entries(PLATFORMS).map(([key, p]) => (
+                  <button key={key} className={`platform-tab ${platform === key ? 'active' : ''}`} onClick={() => setPlatform(key)}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
 
+        {mode === 'reel' && <ReelStudio />}
+
+        {mode === 'copy' && (<>
         {/* How-to strip */}
         {showHelp && (
           <div className="help-strip">
@@ -768,6 +845,7 @@ export default function AdFormatter() {
             </div>
           </div>
         </div>
+        </>)}
       </div>
     </div>
   );
